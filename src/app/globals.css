@@ -10437,3 +10437,161 @@ body {
   text-align: center !important;
 }
 
+
+/* ==========================================================================
+   INCOMING FILE TRANSFER ACCEPT / DECLINE MODAL & BATCH PROGRESS STATES
+   ========================================================================== */
+.incoming-transfer-card {
+  max-width: 460px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 32px rgba(56, 189, 248, 0.16);
+}
+
+.incoming-device-badge {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.incoming-pulse-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(56, 189, 248, 0.55);
+  animation: incomingPulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  pointer-events: none;
+}
+
+@keyframes incomingPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.9;
+  }
+  70% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.14);
+    opacity: 0;
+  }
+}
+
+.incoming-summary-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  padding: 0.65rem 1rem;
+  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(139, 92, 246, 0.12));
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  font-size: 0.85rem;
+  color: #e2e8f0;
+}
+
+.incoming-summary-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.incoming-summary-dot {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.incoming-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.incoming-file-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.incoming-file-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(56, 189, 248, 0.1);
+  flex-shrink: 0;
+}
+
+.incoming-file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #f1f5f9;
+}
+
+.incoming-file-size {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.incoming-transfer-footer {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.incoming-decline-btn {
+  flex: 1;
+  justify-content: center;
+}
+
+.incoming-accept-btn {
+  flex: 1.5;
+  justify-content: center;
+}
+
+.hud-progress-fill.hud-progress-waiting {
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.35), #38bdf8, rgba(139, 92, 246, 0.35));
+  background-size: 200% 100%;
+  animation: hudWaitingShimmer 1.4s linear infinite;
+}
+
+.hud-progress-fill.hud-progress-declined {
+  background: #ef4444;
+  width: 100% !important;
+}
+
+@keyframes hudWaitingShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

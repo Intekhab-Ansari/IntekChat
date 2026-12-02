@@ -82,9 +82,7 @@ export default function RadarView({
   const handleFileInputChange = (e) => {
     const files = e.target.files;
     if (files && files.length > 0 && targetPeerRef.current) {
-      for (let i = 0; i < files.length; i++) {
-        onSendFile(targetPeerRef.current.id, files[i]);
-      }
+      onSendFile(targetPeerRef.current.id, Array.from(files));
     }
   };
 
@@ -107,9 +105,7 @@ export default function RadarView({
     setIsDraggingGlobal(false);
 
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      for (let i = 0; i < e.dataTransfer.files.length; i++) {
-        onSendFile(peer.id, e.dataTransfer.files[i]);
-      }
+      onSendFile(peer.id, Array.from(e.dataTransfer.files));
     }
   };
 
@@ -265,10 +261,22 @@ export default function RadarView({
             {currentTransfer ? (
               <div className="peer-transfer-pill">
                 <Zap size={11} className="text-cyan animate-pulse" />
-                <span>{currentTransfer.progress}%</span>
-                <span className="peer-speed">
-                  ({formatBytes(currentTransfer.speed)}/s)
-                </span>
+                {currentTransfer.status === 'waiting-accept' ? (
+                  <span>
+                    Waiting ({currentTransfer.totalFiles || 1}f • {formatBytes(currentTransfer.totalBytes || 0)})
+                  </span>
+                ) : currentTransfer.status === 'declined' ? (
+                  <span style={{ color: '#f87171' }}>Declined</span>
+                ) : (
+                  <>
+                    <span>{currentTransfer.progress}%</span>
+                    <span className="peer-speed">
+                      {currentTransfer.speed > 0
+                        ? `(${formatBytes(currentTransfer.speed)}/s)`
+                        : '(Starting...)'}
+                    </span>
+                  </>
+                )}
               </div>
             ) : (
               <div className="peer-tap-hint">
@@ -408,40 +416,56 @@ export default function RadarView({
             <span>Active Transfers ({Object.values(activeTransfers).length})</span>
           </div>
           <div className="hud-list">
-            {Object.values(activeTransfers).map((transfer) => (
-              <div key={transfer.id} className="hud-item">
-                <div className="hud-item-main">
-                  <div className="hud-item-info">
-                    <span className="hud-item-name" title={transfer.fileName}>
-                      {transfer.fileName}
-                    </span>
-                    <span className="hud-item-stats">
-                      {formatBytes(transfer.direction === 'send' ? transfer.sentBytes : transfer.receivedBytes)} / {formatBytes(transfer.totalBytes)} • {formatBytes(transfer.speed)}/s
-                    </span>
+            {Object.values(activeTransfers).map((transfer) => {
+              const fileCount = transfer.totalFiles || 1;
+              const isWaiting = transfer.status === 'waiting-accept';
+              const isDeclined = transfer.status === 'declined';
+              const isConnecting = transfer.status === 'connecting';
+              const transferredBytes = transfer.direction === 'send' ? (transfer.sentBytes || 0) : (transfer.receivedBytes || 0);
+
+              return (
+                <div key={transfer.id} className="hud-item">
+                  <div className="hud-item-main">
+                    <div className="hud-item-info">
+                      <span className="hud-item-name" title={transfer.fileName}>
+                        {isWaiting
+                          ? `Waiting for ${transfer.peerName || 'Peer'} to accept...`
+                          : isDeclined
+                            ? `${transfer.peerName || 'Peer'} declined the transfer`
+                            : isConnecting
+                              ? `Accepting ${fileCount} ${fileCount === 1 ? 'file' : 'files'}...`
+                              : `${fileCount > 1 ? `[${(transfer.currentFileIndex || 0) + 1}/${fileCount}] ` : ''}${transfer.fileName}`}
+                      </span>
+                      <span className="hud-item-stats">
+                        {isWaiting || isDeclined || isConnecting
+                          ? `${fileCount} ${fileCount === 1 ? 'file' : 'files'} • ${formatBytes(transfer.totalBytes || 0)}`
+                          : `${formatBytes(transferredBytes)} / ${formatBytes(transfer.totalBytes || 0)} • ${transfer.progress || 0}%${transfer.speed > 0 ? ` • ${formatBytes(transfer.speed)}/s` : ''}`}
+                      </span>
+                    </div>
+
+                    <div className="hud-progress-bar">
+                      <div
+                        className={`hud-progress-fill ${isWaiting || isConnecting ? 'hud-progress-waiting' : ''} ${isDeclined ? 'hud-progress-declined' : ''}`}
+                        style={{ width: isWaiting || isConnecting ? '100%' : `${transfer.progress || 0}%` }}
+                      />
+                    </div>
                   </div>
 
-                  <div className="hud-progress-bar">
-                    <div 
-                      className="hud-progress-fill" 
-                      style={{ width: `${transfer.progress}%` }} 
-                    />
-                  </div>
+                  <button
+                    type="button"
+                    className="hud-cancel-btn"
+                    onClick={() => {
+                      sounds.playClick();
+                      onCancelTransfer(transfer.id);
+                    }}
+                    title="Cancel Transfer"
+                    aria-label="Cancel Transfer"
+                  >
+                    <X size={18} strokeWidth={2.4} />
+                  </button>
                 </div>
-
-                <button 
-                  type="button"
-                  className="hud-cancel-btn"
-                  onClick={() => {
-                    sounds.playClick();
-                    onCancelTransfer(transfer.id);
-                  }}
-                  title="Cancel Transfer"
-                  aria-label="Cancel Transfer"
-                >
-                  <X size={18} strokeWidth={2.4} />
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

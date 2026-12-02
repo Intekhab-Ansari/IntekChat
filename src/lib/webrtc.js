@@ -21,11 +21,11 @@ const ICE_SERVERS = {
   iceCandidatePoolSize: 10
 };
 
-// 16 KB chunk size: RFC 8831 WebRTC SCTP standard to prevent MTU fragmentation drops & stalls
-const CHUNK_SIZE = 16 * 1024;
-// Buffer thresholds calibrated for high-throughput LAN with non-blocking flow control
-const BUFFERED_AMOUNT_LOW_THRESHOLD = 64 * 1024; // 64 KB
-const BUFFERED_AMOUNT_MAX = 256 * 1024; // 256 KB queue window to prevent browser memory/SCTP buffer chokes
+// 64 KB chunk size: 4x higher throughput while safely within modern WebRTC SCTP limits
+const CHUNK_SIZE = 64 * 1024;
+// Buffer thresholds calibrated for maximum gigabit LAN/Wi-Fi throughput with smooth flow control
+const BUFFERED_AMOUNT_LOW_THRESHOLD = 256 * 1024; // 256 KB
+const BUFFERED_AMOUNT_MAX = 1024 * 1024; // 1 MB queue window for pipelined high-speed streaming
 
 export class WebRTCManager {
   constructor(socket, selfPeerInfo, callbacks = {}) {
@@ -97,7 +97,13 @@ export class WebRTCManager {
       if (this.callbacks.onConnectionStateChange) {
         this.callbacks.onConnectionStateChange(remoteId, pc.connectionState);
       }
-      if (pc.connectionState === 'failed') {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+        this.closePeer(remoteId);
+      }
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      if (pc.iceConnectionState === 'failed') {
         this.closePeer(remoteId);
       }
     };
@@ -284,6 +290,9 @@ export class WebRTCManager {
         // Incoming file header
         this.incomingFiles.set(msg.id, {
           id: msg.id,
+          batchId: msg.batchId || null,
+          fileIndex: typeof msg.fileIndex === 'number' ? msg.fileIndex : 0,
+          totalFiles: typeof msg.totalFiles === 'number' ? msg.totalFiles : 1,
           name: msg.name,
           size: msg.size,
           mimeType: msg.mimeType,
@@ -323,6 +332,9 @@ export class WebRTCManager {
           if (this.callbacks.onFileTransferComplete) {
             this.callbacks.onFileTransferComplete({
               id: fileRecord.id,
+              batchId: fileRecord.batchId,
+              fileIndex: fileRecord.fileIndex,
+              totalFiles: fileRecord.totalFiles,
               name: fileRecord.name,
               size: fileRecord.size,
               mimeType: fileRecord.mimeType,
@@ -448,11 +460,16 @@ export class WebRTCManager {
       activeRecord.lastTelemetryTime = now;
       activeRecord.lastTelemetryBytes = activeRecord.receivedBytes;
 
-      const progress = Math.min(100, Math.round((activeRecord.receivedBytes / activeRecord.size) * 100));
+      const progress = activeRecord.size > 0
+        ? Math.min(100, Math.round((activeRecord.receivedBytes / activeRecord.size) * 100))
+        : 100;
 
       if (this.callbacks.onTransferProgress) {
         this.callbacks.onTransferProgress({
           id: activeRecord.id,
+          batchId: activeRecord.batchId,
+          fileIndex: activeRecord.fileIndex,
+          totalFiles: activeRecord.totalFiles,
           direction: 'receive',
           receivedBytes: activeRecord.receivedBytes,
           totalBytes: activeRecord.size,
@@ -464,16 +481,23 @@ export class WebRTCManager {
     }
   }
 
-  // Ensure data channel is ready before transfer, auto-initiating peer connection if needed
-  async ensureChannelReady(remoteId, timeoutMs = 7000) {
+  // Ensure data channel is ready before transfer, auto-initiating or recovering peer connection if needed
+  async ensureChannelReady(remoteId, timeoutMs = 5000) {
     const existing = this.channels.get(remoteId);
     if (existing && existing.readyState === 'open') {
       return existing;
     }
 
-    // If channel doesn't exist or is closed/closing, or peer connection is stale/failed, re-initiate
+    // If channel doesn't exist or is closed/closing, or peer connection is stale/stuck/failed, reset & re-initiate
     const existingPc = this.peers.get(remoteId);
-    if (!existingPc || existingPc.connectionState === 'failed' || existingPc.connectionState === 'closed') {
+    if (
+      !existingPc ||
+      existingPc.connectionState === 'failed' ||
+      existingPc.connectionState === 'closed' ||
+      existingPc.connectionState === 'disconnected' ||
+      existingPc.iceConnectionState === 'failed' ||
+      existingPc.signalingState !== 'stable'
+    ) {
       this.closePeer(remoteId);
     }
 
@@ -485,6 +509,7 @@ export class WebRTCManager {
 
     return new Promise((resolve, reject) => {
       const startTime = Date.now();
+      let retriedFresh = false;
       const checkInterval = setInterval(() => {
         const ch = this.channels.get(remoteId);
         if (ch && ch.readyState === 'open') {
@@ -493,28 +518,46 @@ export class WebRTCManager {
           return;
         }
 
-        if (Date.now() - startTime > timeoutMs) {
+        const elapsed = Date.now() - startTime;
+        // At halfway point, if still not connected and no open channel, force one clean renegotiation
+        if (!retriedFresh && elapsed > timeoutMs * 0.5) {
+          retriedFresh = true;
+          const pc = this.peers.get(remoteId);
+          if (!pc || pc.connectionState === 'failed' || pc.connectionState === 'disconnected' || pc.iceConnectionState === 'checking' || pc.signalingState !== 'stable') {
+            this.closePeer(remoteId);
+            this.connectToPeer(remoteId).catch(() => {});
+          }
+        }
+
+        if (elapsed > timeoutMs) {
           clearInterval(checkInterval);
           reject(new Error('Peer connection data channel timed out'));
         }
-      }, 60);
+      }, 50);
     });
   }
 
   // Ultra-Fast File Sending with Adaptive Backpressure & Buffer Monitoring
-  async sendFile(remoteId, file, onProgress, onCancelCheck, customTransferId) {
+  async sendFile(remoteId, file, onProgress, onCancelCheck, customTransferId, batchMeta = null) {
     let channel = this.channels.get(remoteId);
     if (!channel || channel.readyState !== 'open') {
-      channel = await this.ensureChannelReady(remoteId, 7000);
+      channel = await this.ensureChannelReady(remoteId, 5000);
     }
 
+    const pc = this.peers.get(remoteId);
+    const maxSctpSize = pc?.sctp?.maxMessageSize || 65536;
+    const effectiveChunkSize = Math.min(CHUNK_SIZE, Math.max(16 * 1024, maxSctpSize - 1024));
+
     const transferId = customTransferId || `file-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+    const totalChunks = Math.max(1, Math.ceil(file.size / effectiveChunkSize));
 
     // 1. Send file metadata header
     const meta = {
       type: 'file-meta',
       id: transferId,
+      batchId: batchMeta?.batchId || null,
+      fileIndex: typeof batchMeta?.fileIndex === 'number' ? batchMeta.fileIndex : 0,
+      totalFiles: typeof batchMeta?.totalFiles === 'number' ? batchMeta.totalFiles : 1,
       name: file.name,
       size: file.size,
       mimeType: file.type,
@@ -593,7 +636,7 @@ export class WebRTCManager {
       });
     };
 
-    let chunkCounter = 0;
+    let lastYieldTime = Date.now();
     while (offset < file.size) {
       if (onCancelCheck && onCancelCheck(transferId)) {
         try {
@@ -611,7 +654,7 @@ export class WebRTCManager {
         await waitForBufferDrain();
       }
 
-      const slice = file.slice(offset, offset + CHUNK_SIZE);
+      const slice = file.slice(offset, offset + effectiveChunkSize);
       const buffer = await slice.arrayBuffer();
 
       // Retry send with backpressure drain if buffer is temporarily saturated
@@ -625,21 +668,21 @@ export class WebRTCManager {
           retries++;
           if (retries >= 4) throw sendErr;
           await waitForBufferDrain();
-          await new Promise((r) => setTimeout(r, 20));
+          await new Promise((r) => setTimeout(r, 15));
         }
       }
 
       offset += buffer.byteLength;
       sentBytes += buffer.byteLength;
-      chunkCounter++;
 
-      // Yield cooperative slice to event loop every 8 chunks so SCTP ACKs drain smoothly
-      if (chunkCounter % 8 === 0) {
+      const now = Date.now();
+      // Yield only every ~16ms so UI stays 60fps without throttling wire/Wi-Fi speed
+      if (now - lastYieldTime > 16) {
+        lastYieldTime = now;
         await new Promise((r) => setTimeout(r, 0));
       }
 
-      const now = Date.now();
-      if (now - lastTime > 150 || sentBytes >= file.size) {
+      if (now - lastTime > 120 || sentBytes >= file.size) {
         const timeDelta = (now - lastTime) / 1000;
         const bytesDelta = sentBytes - lastBytes;
         const speed = timeDelta > 0 ? bytesDelta / timeDelta : 0;
@@ -647,7 +690,9 @@ export class WebRTCManager {
         lastTime = now;
         lastBytes = sentBytes;
 
-        const progress = Math.min(100, Math.round((sentBytes / file.size) * 100));
+        const progress = file.size > 0
+          ? Math.min(100, Math.round((sentBytes / file.size) * 100))
+          : 100;
 
         if (onProgress) {
           onProgress({

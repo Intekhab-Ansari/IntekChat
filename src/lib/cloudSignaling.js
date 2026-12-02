@@ -403,7 +403,16 @@ export class CloudSignalingAdapter {
 
     if (event === 'e2ee-relay') {
       const targetTopic = data.to ? `${this.baseTopic}/peer/${data.to}` : `${this.baseTopic}/relay`;
-      const isControl = data.type === 'file-relay-start' || data.type === 'file-relay-done' || data.type === 'file-cancel' || data.type === 'chat' || data.type === 'clear' || data.type === 'room-state-sync';
+      const isControl =
+        data.type === 'transfer-request' ||
+        data.type === 'transfer-response' ||
+        data.type === 'transfer-cancel-request' ||
+        data.type === 'file-relay-start' ||
+        data.type === 'file-relay-done' ||
+        data.type === 'file-cancel' ||
+        data.type === 'chat' ||
+        data.type === 'clear' ||
+        data.type === 'room-state-sync';
       try {
         this.client?.publish(targetTopic, JSON.stringify({
           type: 'e2ee-relay',

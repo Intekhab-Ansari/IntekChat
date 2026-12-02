@@ -7,6 +7,7 @@ import ChatView from '@/components/IntekChat/ChatView';
 import ProfileModal from '@/components/Modals/ProfileModal';
 import QrModal from '@/components/Modals/QrModal';
 import FileReceiveModal from '@/components/Modals/FileReceiveModal';
+import IncomingTransferModal from '@/components/Modals/IncomingTransferModal';
 import RoomModal from '@/components/Modals/RoomModal';
 import PasswordPromptModal from '@/components/Modals/PasswordPromptModal';
 import WallpaperModal from '@/components/Modals/WallpaperModal';
@@ -61,6 +62,7 @@ export default function Home() {
   const [typingUsers, setTypingUsers] = useState([]);
   const [syncedWallpaper, setSyncedWallpaper] = useState(null);
   const [activeTransfers, setActiveTransfers] = useState({});
+  const [incomingTransferRequests, setIncomingTransferRequests] = useState([]);
   const [receivedFileModal, setReceivedFileModal] = useState(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isQrModalOpen, setIsQrModalOpen] = useState(false);
@@ -92,10 +94,18 @@ export default function Home() {
   });
   const sendQueueRef = useRef([]);
   const isSendingFileRef = useRef(false);
+  const processSendQueueRef = useRef(null);
+  const outgoingBatchesRef = useRef(new Map());
+  const acceptedIncomingBatchesRef = useRef(new Map());
+  const peersRef = useRef([]);
   const departedPeersRef = useRef(new Set());
   const knownPeersRef = useRef(new Set());
   const visitedRoomsRef = useRef(new Set());
   const lastSelfJoinRef = useRef(0);
+
+  useEffect(() => {
+    peersRef.current = peers;
+  }, [peers]);
 
   useEffect(() => {
     syncedWallpaperRef.current = syncedWallpaper;
@@ -975,6 +985,62 @@ export default function Home() {
           handleIncomingRoomStateSync(payload, from);
         } else if (type === 'request-room-sync') {
           sendRoomStateToPeer(from);
+        } else if (type === 'transfer-request') {
+          sounds.playJoin();
+          const req = { ...payload, senderId: from };
+          setIncomingTransferRequests((prev) => {
+            if (prev.some((r) => r.batchId === req.batchId)) return prev;
+            return [...prev, req];
+          });
+        } else if (type === 'transfer-cancel-request') {
+          const cancelBatchId = payload?.batchId;
+          if (cancelBatchId) {
+            setIncomingTransferRequests((prev) => prev.filter((r) => r.batchId !== cancelBatchId));
+            acceptedIncomingBatchesRef.current.delete(cancelBatchId);
+            setActiveTransfers((prev) => {
+              const next = { ...prev };
+              delete next[cancelBatchId];
+              return next;
+            });
+          }
+        } else if (type === 'transfer-response') {
+          const batchId = payload?.batchId;
+          const batch = batchId ? outgoingBatchesRef.current.get(batchId) : null;
+          if (batch && !batch.cancelled) {
+            if (payload?.accepted) {
+              setActiveTransfers((prev) => {
+                if (!prev[batchId]) return prev;
+                return {
+                  ...prev,
+                  [batchId]: {
+                    ...prev[batchId],
+                    status: 'transferring'
+                  }
+                };
+              });
+              sendQueueRef.current.push(batch);
+              processSendQueueRef.current?.();
+            } else {
+              outgoingBatchesRef.current.delete(batchId);
+              setActiveTransfers((prev) => {
+                if (!prev[batchId]) return prev;
+                return {
+                  ...prev,
+                  [batchId]: {
+                    ...prev[batchId],
+                    status: 'declined'
+                  }
+                };
+              });
+              setTimeout(() => {
+                setActiveTransfers((prev) => {
+                  const next = { ...prev };
+                  delete next[batchId];
+                  return next;
+                });
+              }, 3000);
+            }
+          }
         } else if (type === 'file-relay-start') {
           // Clean up any stale uncompleted transfer from this sender
           for (const [existingId, record] of relayIncomingFilesRef.current.entries()) {
@@ -987,6 +1053,9 @@ export default function Home() {
           // Initialize incoming relay transfer with 25s watchdog
           const relayRecord = {
             id: payload.id,
+            batchId: payload.batchId || null,
+            fileIndex: typeof payload.fileIndex === 'number' ? payload.fileIndex : 0,
+            totalFiles: typeof payload.totalFiles === 'number' ? payload.totalFiles : 1,
             name: payload.name,
             size: payload.size,
             mimeType: payload.mimeType,
@@ -1001,27 +1070,37 @@ export default function Home() {
             watchdog: null
           };
 
+          const uiKey = relayRecord.batchId && acceptedIncomingBatchesRef.current.has(relayRecord.batchId)
+            ? relayRecord.batchId
+            : payload.id;
+
           relayRecord.watchdog = setTimeout(() => {
             console.warn(`Relay transfer ${payload.id} timed out (no chunks for 25s)`);
             relayIncomingFilesRef.current.delete(payload.id);
             setActiveTransfers((prev) => {
               const next = { ...prev };
-              delete next[payload.id];
+              delete next[uiKey];
               return next;
             });
           }, 25000);
 
           relayIncomingFilesRef.current.set(payload.id, relayRecord);
           sounds.playTransferStart();
+
+          const batch = relayRecord.batchId ? acceptedIncomingBatchesRef.current.get(relayRecord.batchId) : null;
           setActiveTransfers((prev) => ({
             ...prev,
-            [payload.id]: {
-              id: payload.id,
+            [uiKey]: {
+              ...(prev[uiKey] || {}),
+              id: uiKey,
               direction: 'receive',
+              status: 'transferring',
               fileName: payload.name,
-              totalBytes: payload.size,
-              receivedBytes: 0,
-              progress: 0,
+              currentFileIndex: relayRecord.fileIndex,
+              totalFiles: batch ? batch.totalFiles : relayRecord.totalFiles,
+              totalBytes: batch ? batch.totalSize : payload.size,
+              receivedBytes: batch ? batch.completedBytes : 0,
+              progress: batch && batch.totalSize > 0 ? Math.min(100, Math.round((batch.completedBytes / batch.totalSize) * 100)) : 0,
               speed: 0,
               senderId: from
             }
@@ -1048,6 +1127,10 @@ export default function Home() {
                 }
               }
 
+              const uiKey = record.batchId && acceptedIncomingBatchesRef.current.has(record.batchId)
+                ? record.batchId
+                : record.id;
+
               // Reset watchdog timer
               if (record.watchdog) clearTimeout(record.watchdog);
               record.watchdog = setTimeout(() => {
@@ -1055,27 +1138,33 @@ export default function Home() {
                 relayIncomingFilesRef.current.delete(record.id);
                 setActiveTransfers((prev) => {
                   const next = { ...prev };
-                  delete next[record.id];
+                  delete next[uiKey];
                   return next;
                 });
               }, 25000);
 
               const now = Date.now();
-              if (now - record.lastTelemetryTime > 150 || record.receivedBytes >= record.size) {
+              if (now - record.lastTelemetryTime > 120 || record.receivedBytes >= record.size) {
                 const timeDelta = (now - record.lastTelemetryTime) / 1000;
                 const bytesDelta = record.receivedBytes - record.lastTelemetryBytes;
                 const speed = timeDelta > 0 ? bytesDelta / timeDelta : 0;
                 record.lastTelemetryTime = now;
                 record.lastTelemetryBytes = record.receivedBytes;
-                const progress = Math.min(100, Math.round((record.receivedBytes / record.size) * 100));
+
+                const batch = record.batchId ? acceptedIncomingBatchesRef.current.get(record.batchId) : null;
+                const totalReceived = batch ? batch.completedBytes + record.receivedBytes : record.receivedBytes;
+                const totalExpected = batch ? batch.totalSize : record.size;
+                const progress = totalExpected > 0
+                  ? Math.min(100, Math.round((totalReceived / totalExpected) * 100))
+                  : 100;
 
                 setActiveTransfers((prev) => {
-                  if (!prev[record.id]) return prev;
+                  if (!prev[uiKey]) return prev;
                   return {
                     ...prev,
-                    [record.id]: {
-                      ...prev[record.id],
-                      receivedBytes: record.receivedBytes,
+                    [uiKey]: {
+                      ...prev[uiKey],
+                      receivedBytes: totalReceived,
                       progress,
                       speed
                     }
@@ -1096,46 +1185,88 @@ export default function Home() {
             });
             const url = URL.createObjectURL(blob);
             sounds.playTransferComplete();
-            setActiveTransfers((prev) => {
-              const next = { ...prev };
-              delete next[record.id];
-              return next;
-            });
-            // Snapdrop-style instant auto-download directly to disk
-            let autoSaved = false;
-            try {
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = record.name;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              autoSaved = true;
-            } catch (err) {
-              console.warn('Auto download error:', err);
-            }
 
-            setReceivedFileModal({
+            const completedFile = {
               id: record.id,
+              batchId: record.batchId,
               name: record.name,
               size: record.size,
               mimeType: record.mimeType,
               blob,
               url,
               senderId: from,
-              senderName: record.senderName,
-              autoDownloaded: autoSaved
-            });
+              senderName: record.senderName
+            };
+
+            const batch = record.batchId ? acceptedIncomingBatchesRef.current.get(record.batchId) : null;
+            if (batch) {
+              batch.completedFiles.push(completedFile);
+              batch.completedBytes += record.size;
+
+              if (batch.completedFiles.length >= batch.totalFiles) {
+                setActiveTransfers((prev) => {
+                  const next = { ...prev };
+                  delete next[batch.batchId];
+                  return next;
+                });
+                acceptedIncomingBatchesRef.current.delete(batch.batchId);
+
+                if (batch.totalFiles === 1) {
+                  let autoSaved = false;
+                  try {
+                    const a = document.createElement('a');
+                    a.href = completedFile.url;
+                    a.download = completedFile.name;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    autoSaved = true;
+                  } catch (err) {}
+                  setReceivedFileModal({ ...completedFile, autoDownloaded: autoSaved });
+                } else {
+                  setReceivedFileModal({
+                    id: batch.batchId,
+                    senderName: batch.senderName,
+                    files: batch.completedFiles
+                  });
+                }
+              }
+            } else {
+              setActiveTransfers((prev) => {
+                const next = { ...prev };
+                delete next[record.id];
+                return next;
+              });
+              let autoSaved = false;
+              try {
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = record.name;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                autoSaved = true;
+              } catch (err) {}
+
+              setReceivedFileModal({
+                ...completedFile,
+                autoDownloaded: autoSaved
+              });
+            }
             relayIncomingFilesRef.current.delete(payload.id);
           }
         } else if (type === 'file-cancel') {
           if (relayIncomingFilesRef.current.has(payload?.id)) {
             const rec = relayIncomingFilesRef.current.get(payload.id);
             if (rec?.watchdog) clearTimeout(rec.watchdog);
+            const uiKey = rec?.batchId && acceptedIncomingBatchesRef.current.has(rec.batchId)
+              ? rec.batchId
+              : payload.id;
+            if (rec?.batchId) acceptedIncomingBatchesRef.current.delete(rec.batchId);
             relayIncomingFilesRef.current.delete(payload.id);
             setActiveTransfers((prev) => {
               const next = { ...prev };
-              delete next[payload.id];
+              delete next[uiKey];
               return next;
             });
           }
@@ -1151,33 +1282,94 @@ export default function Home() {
           sendRoomStateToPeer(peerId);
         },
         onFileTransferStart: (meta) => {
+          const batch = meta.batchId ? acceptedIncomingBatchesRef.current.get(meta.batchId) : null;
+          const uiKey = batch ? meta.batchId : meta.id;
           setActiveTransfers((prev) => ({
             ...prev,
-            [meta.id]: {
-              id: meta.id,
+            [uiKey]: {
+              ...(prev[uiKey] || {}),
+              id: uiKey,
               direction: 'receive',
+              status: 'transferring',
               fileName: meta.name,
-              totalBytes: meta.size,
-              receivedBytes: 0,
-              progress: 0,
+              currentFileIndex: typeof meta.fileIndex === 'number' ? meta.fileIndex : 0,
+              totalFiles: batch ? batch.totalFiles : (meta.totalFiles || 1),
+              totalBytes: batch ? batch.totalSize : meta.size,
+              receivedBytes: batch ? batch.completedBytes : 0,
+              progress: batch && batch.totalSize > 0
+                ? Math.min(100, Math.round((batch.completedBytes / batch.totalSize) * 100))
+                : 0,
               speed: 0,
               senderId: meta.senderId
             }
           }));
         },
         onTransferProgress: (progressData) => {
+          const batch = progressData.batchId ? acceptedIncomingBatchesRef.current.get(progressData.batchId) : null;
+          const uiKey = batch ? progressData.batchId : progressData.id;
+          const totalReceived = batch ? batch.completedBytes + progressData.receivedBytes : progressData.receivedBytes;
+          const totalExpected = batch ? batch.totalSize : progressData.totalBytes;
+          const progress = totalExpected > 0
+            ? Math.min(100, Math.round((totalReceived / totalExpected) * 100))
+            : 100;
+
           setActiveTransfers((prev) => {
-            if (!prev[progressData.id]) return prev;
+            if (!prev[uiKey]) return prev;
             return {
               ...prev,
-              [progressData.id]: {
-                ...prev[progressData.id],
-                ...progressData
+              [uiKey]: {
+                ...prev[uiKey],
+                fileName: progressData.fileName || prev[uiKey].fileName,
+                receivedBytes: totalReceived,
+                totalBytes: totalExpected,
+                progress,
+                speed: progressData.speed
               }
             };
           });
         },
         onFileTransferComplete: (completedFile) => {
+          const batch = completedFile.batchId ? acceptedIncomingBatchesRef.current.get(completedFile.batchId) : null;
+          if (batch) {
+            batch.completedFiles.push(completedFile);
+            batch.completedBytes += completedFile.size;
+
+            if (batch.completedFiles.length >= batch.totalFiles) {
+              setActiveTransfers((prev) => {
+                const next = { ...prev };
+                delete next[batch.batchId];
+                return next;
+              });
+              acceptedIncomingBatchesRef.current.delete(batch.batchId);
+
+              if (batch.totalFiles === 1) {
+                let autoSaved = false;
+                try {
+                  const a = document.createElement('a');
+                  a.href = completedFile.url;
+                  a.download = completedFile.name;
+                  document.body.appendChild(a);
+                  a.click();
+                  document.body.removeChild(a);
+                  autoSaved = true;
+                } catch (err) {
+                  console.warn('Auto download error:', err);
+                }
+                setReceivedFileModal({
+                  ...completedFile,
+                  autoDownloaded: autoSaved
+                });
+              } else {
+                setReceivedFileModal({
+                  id: batch.batchId,
+                  senderName: batch.senderName,
+                  files: batch.completedFiles
+                });
+              }
+            }
+            return;
+          }
+
           setActiveTransfers((prev) => {
             const next = { ...prev };
             delete next[completedFile.id];
@@ -1782,11 +1974,11 @@ export default function Home() {
   };
 
   // Encrypted Relay File Transfer Fallback (Direct P2P DataChannel Bypass)
-  const sendFileViaRelay = async (peerId, file, onProgress, transferId) => {
+  const sendFileViaRelay = async (peerId, file, onProgress, transferId, batchMeta = null) => {
     if (!socketRef.current) throw new Error('Signaling connection is closed');
 
     const RELAY_CHUNK_SIZE = 32 * 1024; // 32KB chunking for optimal throughput & broker stability
-    const totalChunks = Math.ceil(file.size / RELAY_CHUNK_SIZE);
+    const totalChunks = Math.max(1, Math.ceil(file.size / RELAY_CHUNK_SIZE));
 
     // Fast binary to base64 converter: avoids slow single-char string loops that choke the event loop
     const toBase64Fast = (bytes) => {
@@ -1806,6 +1998,9 @@ export default function Home() {
       type: 'file-relay-start',
       payload: {
         id: transferId,
+        batchId: batchMeta?.batchId || null,
+        fileIndex: typeof batchMeta?.fileIndex === 'number' ? batchMeta.fileIndex : 0,
+        totalFiles: typeof batchMeta?.totalFiles === 'number' ? batchMeta.totalFiles : 1,
         name: file.name,
         size: file.size,
         mimeType: file.type,
@@ -1823,7 +2018,7 @@ export default function Home() {
     let lastBytes = 0;
 
     for (let index = 0; index < totalChunks; index++) {
-      if (cancelTokensRef.current.has(transferId)) {
+      if (cancelTokensRef.current.has(transferId) || (batchMeta?.batchId && cancelTokensRef.current.has(batchMeta.batchId))) {
         try {
           socketRef.current.emit('e2ee-relay', {
             to: peerId,
@@ -1833,6 +2028,8 @@ export default function Home() {
         } catch {}
         throw new Error('Transfer cancelled by user');
       }
+
+      if (offset >= file.size) break;
 
       const slice = file.slice(offset, offset + RELAY_CHUNK_SIZE);
       const buffer = await slice.arrayBuffer();
@@ -1854,13 +2051,13 @@ export default function Home() {
       sentBytes += bytes.byteLength;
 
       const now = Date.now();
-      if (now - lastTime > 150 || sentBytes >= file.size) {
+      if (now - lastTime > 120 || sentBytes >= file.size) {
         const timeDelta = (now - lastTime) / 1000;
         const bytesDelta = sentBytes - lastBytes;
         const speed = timeDelta > 0 ? bytesDelta / timeDelta : 0;
         lastTime = now;
         lastBytes = sentBytes;
-        const progress = Math.min(100, Math.round((sentBytes / file.size) * 100));
+        const progress = file.size > 0 ? Math.min(100, Math.round((sentBytes / file.size) * 100)) : 100;
 
         if (onProgress) {
           onProgress({ sentBytes, progress, speed });
@@ -1872,8 +2069,8 @@ export default function Home() {
         await new Promise((r) => setTimeout(r, 0));
       }
 
-      // 15ms pacing yield prevents socket buffer overflow and MQTT broker disconnection
-      await new Promise((r) => setTimeout(r, 15));
+      // 8ms pacing yield prevents socket buffer overflow while doubling relay speed
+      await new Promise((r) => setTimeout(r, 8));
     }
 
     // 3. Send transfer complete
@@ -1886,104 +2083,120 @@ export default function Home() {
     sounds.playTransferComplete();
   };
 
-  // Send File in IntekDrop Tab (Hybrid: WebRTC P2P Direct + Automatic Encrypted Relay Fallback)
-  const executeSendFile = async (peerId, file) => {
+  // Send File Batch in IntekDrop Tab (Hybrid: WebRTC P2P Direct + Automatic Encrypted Relay Fallback)
+  const executeSendBatch = async (batch) => {
     if (!webrtcRef.current && !socketRef.current) return;
-
-    const transferId = `send-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
-    setActiveTransfers((prev) => ({
-      ...prev,
-      [transferId]: {
-        id: transferId,
-        peerId,
-        direction: 'send',
-        fileName: file.name,
-        totalBytes: file.size,
-        sentBytes: 0,
-        progress: 0,
-        speed: 0
-      }
-    }));
+    const { batchId, peerId, peerName, files, totalSize } = batch;
+    let batchCompletedBytes = 0;
 
     try {
-      // 1. First attempt ultra-fast direct WebRTC DataChannel transfer (full local WiFi gigabit speed)
-      await webrtcRef.current.sendFile(
-        peerId,
-        file,
-        (progressData) => {
+      for (let i = 0; i < files.length; i++) {
+        if (batch.cancelled || cancelTokensRef.current.has(batchId)) {
+          break;
+        }
+
+        const file = files[i];
+        const fileTransferId = `${batchId}-f${i}`;
+        const batchMeta = {
+          batchId,
+          fileIndex: i,
+          totalFiles: files.length
+        };
+
+        setActiveTransfers((prev) => {
+          if (!prev[batchId]) return prev;
+          return {
+            ...prev,
+            [batchId]: {
+              ...prev[batchId],
+              status: 'transferring',
+              fileName: file.name,
+              currentFileIndex: i,
+              totalFiles: files.length,
+              totalBytes: totalSize,
+              sentBytes: batchCompletedBytes
+            }
+          };
+        });
+
+        const handleFileProgress = (progressData) => {
+          const totalSent = batchCompletedBytes + (progressData.sentBytes || 0);
+          const overallProgress = totalSize > 0
+            ? Math.min(100, Math.round((totalSent / totalSize) * 100))
+            : 100;
           setActiveTransfers((prev) => {
-            if (!prev[transferId]) return prev;
+            if (!prev[batchId]) return prev;
             return {
               ...prev,
-              [transferId]: {
-                ...prev[transferId],
-                ...progressData
+              [batchId]: {
+                ...prev[batchId],
+                status: 'transferring',
+                fileName: file.name,
+                currentFileIndex: i,
+                sentBytes: totalSent,
+                totalBytes: totalSize,
+                progress: overallProgress,
+                speed: progressData.speed || 0
               }
             };
           });
-        },
-        (id) => cancelTokensRef.current.has(id),
-        transferId
-      );
+        };
 
-      // Clean up on completion
+        try {
+          await webrtcRef.current.sendFile(
+            peerId,
+            file,
+            handleFileProgress,
+            (id) => cancelTokensRef.current.has(id) || cancelTokensRef.current.has(batchId) || batch.cancelled,
+            fileTransferId,
+            batchMeta
+          );
+        } catch (webrtcErr) {
+          if (batch.cancelled || cancelTokensRef.current.has(batchId)) break;
+          console.warn('Direct WebRTC transfer unavailable, falling back to encrypted cloud relay...', webrtcErr);
+          await sendFileViaRelay(
+            peerId,
+            file,
+            handleFileProgress,
+            fileTransferId,
+            batchMeta
+          );
+        }
+
+        batchCompletedBytes += file.size;
+      }
+
       setTimeout(() => {
         setActiveTransfers((prev) => {
           const next = { ...prev };
-          delete next[transferId];
+          delete next[batchId];
           return next;
         });
+        outgoingBatchesRef.current.delete(batchId);
       }, 1500);
-    } catch (webrtcErr) {
-      console.warn('Direct WebRTC transfer unavailable, falling back to seamless encrypted cloud relay...', webrtcErr);
-      try {
-        // 2. Seamless fallback: Transfer over encrypted cloud relay (works across strict firewalls / mobile data)
-        await sendFileViaRelay(
-          peerId,
-          file,
-          (progressData) => {
-            setActiveTransfers((prev) => {
-              if (!prev[transferId]) return prev;
-              return {
-                ...prev,
-                [transferId]: {
-                  ...prev[transferId],
-                  ...progressData
-                }
-              };
-            });
-          },
-          transferId
-        );
-
-        setTimeout(() => {
-          setActiveTransfers((prev) => {
-            const next = { ...prev };
-            delete next[transferId];
-            return next;
-          });
-        }, 1500);
-      } catch (relayErr) {
-        console.error('All send mechanisms failed:', relayErr);
-        alert(`Could not send file: ${relayErr.message}`);
-        setActiveTransfers((prev) => {
-          const next = { ...prev };
-          delete next[transferId];
-          return next;
-        });
+    } catch (err) {
+      console.error('Batch send failed:', err);
+      if (!batch.cancelled && !cancelTokensRef.current.has(batchId)) {
+        alert(`Could not send file to ${peerName || 'peer'}: ${err.message}`);
       }
+      setActiveTransfers((prev) => {
+        const next = { ...prev };
+        delete next[batchId];
+        return next;
+      });
+      outgoingBatchesRef.current.delete(batchId);
     }
   };
 
   const processSendQueue = async () => {
     if (isSendingFileRef.current || sendQueueRef.current.length === 0) return;
     isSendingFileRef.current = true;
-    const task = sendQueueRef.current.shift();
-    if (task) {
+    const batch = sendQueueRef.current.shift();
+    if (batch) {
       try {
-        await executeSendFile(task.peerId, task.file);
+        await executeSendBatch(batch);
       } catch (e) {
-        console.error('File send task error:', e);
+        console.error('File send batch error:', e);
       } finally {
         isSendingFileRef.current = false;
       }
@@ -1995,13 +2208,136 @@ export default function Home() {
     }
   };
 
-  const handleSendFile = (peerId, file) => {
-    sendQueueRef.current.push({ peerId, file });
-    processSendQueue();
+  useEffect(() => {
+    processSendQueueRef.current = processSendQueue;
+  });
+
+  const handleSendFile = (peerId, filesOrFile) => {
+    const files = Array.isArray(filesOrFile) ? filesOrFile : [filesOrFile];
+    if (files.length === 0 || !socketRef.current) return;
+
+    const batchId = `batch-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const targetPeer = peersRef.current.find((p) => p.id === peerId);
+    const peerName = targetPeer?.name || 'Peer';
+    const filesMeta = files.map((f, idx) => ({
+      index: idx,
+      name: f.name,
+      size: f.size,
+      mimeType: f.type || 'application/octet-stream'
+    }));
+    const totalSize = files.reduce((sum, f) => sum + (f.size || 0), 0);
+
+    const batch = {
+      batchId,
+      peerId,
+      peerName,
+      files,
+      filesMeta,
+      totalSize,
+      cancelled: false
+    };
+    outgoingBatchesRef.current.set(batchId, batch);
+
+    setActiveTransfers((prev) => ({
+      ...prev,
+      [batchId]: {
+        id: batchId,
+        peerId,
+        peerName,
+        direction: 'send',
+        status: 'waiting-accept',
+        fileName: files[0].name,
+        currentFileIndex: 0,
+        totalFiles: files.length,
+        totalBytes: totalSize,
+        sentBytes: 0,
+        progress: 0,
+        speed: 0
+      }
+    }));
+
+    // Pre-warm WebRTC DataChannel in background while waiting for receiver to click Accept
+    webrtcRef.current?.ensureChannelReady(peerId, 8000).catch(() => {});
+
+    // Send transfer request prompt to receiver
+    socketRef.current.emit('e2ee-relay', {
+      to: peerId,
+      type: 'transfer-request',
+      payload: {
+        batchId,
+        senderId: userProfile?.id || socketRef.current?.id,
+        senderName: userProfile?.name || 'Peer',
+        senderDeviceType: userProfile?.deviceType || 'desktop',
+        senderOs: userProfile?.os || '',
+        files: filesMeta,
+        totalFiles: filesMeta.length,
+        totalSize
+      }
+    });
+  };
+
+  const handleAcceptTransferRequest = (request) => {
+    setIncomingTransferRequests((prev) => prev.filter((r) => r.batchId !== request.batchId));
+    acceptedIncomingBatchesRef.current.set(request.batchId, {
+      ...request,
+      completedFiles: [],
+      completedBytes: 0
+    });
+
+    setActiveTransfers((prev) => ({
+      ...prev,
+      [request.batchId]: {
+        id: request.batchId,
+        direction: 'receive',
+        status: 'connecting',
+        fileName: request.files?.[0]?.name || 'Incoming files',
+        currentFileIndex: 0,
+        totalFiles: request.totalFiles || request.files?.length || 1,
+        totalBytes: request.totalSize || 0,
+        receivedBytes: 0,
+        progress: 0,
+        speed: 0,
+        senderId: request.senderId
+      }
+    }));
+
+    socketRef.current?.emit('e2ee-relay', {
+      to: request.senderId,
+      type: 'transfer-response',
+      payload: {
+        batchId: request.batchId,
+        accepted: true
+      }
+    });
+  };
+
+  const handleDeclineTransferRequest = (request) => {
+    setIncomingTransferRequests((prev) => prev.filter((r) => r.batchId !== request.batchId));
+    socketRef.current?.emit('e2ee-relay', {
+      to: request.senderId,
+      type: 'transfer-response',
+      payload: {
+        batchId: request.batchId,
+        accepted: false
+      }
+    });
   };
 
   const handleCancelTransfer = (transferId) => {
     cancelTokensRef.current.add(transferId);
+    const outgoingBatch = outgoingBatchesRef.current.get(transferId);
+    if (outgoingBatch) {
+      outgoingBatch.cancelled = true;
+      outgoingBatchesRef.current.delete(transferId);
+      try {
+        socketRef.current?.emit('e2ee-relay', {
+          to: outgoingBatch.peerId,
+          type: 'transfer-cancel-request',
+          payload: { batchId: transferId }
+        });
+      } catch {}
+    }
+    acceptedIncomingBatchesRef.current.delete(transferId);
     setActiveTransfers((prev) => {
       const next = { ...prev };
       delete next[transferId];
@@ -2312,6 +2648,13 @@ export default function Home() {
         peers={peers}
         initialMode={qrModalMode}
         onJoinScannedRoom={handleJoinScannedRoom}
+      />
+
+      {/* Incoming File Transfer Accept / Decline Modal */}
+      <IncomingTransferModal
+        request={incomingTransferRequests[0] || null}
+        onAccept={handleAcceptTransferRequest}
+        onDecline={handleDeclineTransferRequest}
       />
 
       {/* File Received Notification & Download Modal */}
