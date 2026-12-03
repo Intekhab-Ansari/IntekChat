@@ -38,7 +38,6 @@ export default function RadarView({
   const [selectedPeer, setSelectedPeer] = useState(null);
   const [dragOverPeerId, setDragOverPeerId] = useState(null);
   const [isDraggingGlobal, setIsDraggingGlobal] = useState(false);
-  const [isTipDismissed, setIsTipDismissed] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const fileInputRef = useRef(null);
   const targetPeerRef = useRef(null);
@@ -311,8 +310,8 @@ export default function RadarView({
         <span>+ Pair / Scan QR</span>
       </button>
 
-      {/* Quick Drop Action Bar when peers are detected */}
-      {peers.length > 0 && (
+      {/* Unified Bottom-Center Action Bar (consistent position on load & discovery — zero layout jump) */}
+      {peers.length > 0 ? (
         <div className="radar-quick-send-bar">
           <button 
             type="button" 
@@ -342,70 +341,45 @@ export default function RadarView({
             <span>My QR</span>
           </button>
         </div>
-      )}
-
-      {/* Sleek Compact Side Helper when no peers on radar */}
-      {peers.length === 0 && !isTipDismissed && (
-        <aside className="radar-empty-state radar-side-card" aria-label="Nearby Device Discovery">
-          <button 
-            type="button" 
-            className="btn-dismiss-empty"
-            onClick={() => setIsTipDismissed(true)}
-            title="Hide helper"
-            aria-label="Dismiss helper"
+      ) : (
+        <div className="radar-quick-send-bar">
+          <button
+            type="button"
+            className="btn-radar-quick-send"
+            onClick={() => onOpenQr?.('scan')}
+            title="Scan QR Code to pair with another device"
           >
-            <X size={14} />
+            <Camera size={17} />
+            <span>Scan QR / Pair Device</span>
           </button>
-          <div className="empty-card-header">
-            <div className="empty-sonar-icon">
-              <div className="ping-ring" />
-              <Radio size={15} className="text-cyan animate-pulse" />
-            </div>
-            <div className="empty-title-group">
-              <span className="empty-title">Scanning for Devices</span>
-              <span className="empty-subtitle">Radar active & ready to pair</span>
-            </div>
-          </div>
-          <p className="empty-desc">
-            Open <strong>IntekDrop</strong> on your other phone or PC to transfer files instantly.
-          </p>
-          <div className="empty-actions">
-            <button type="button" className="btn-secondary btn-compact" onClick={onOpenQr}>
-              <QrCode size={14} />
-              <span>Show QR</span>
-            </button>
-            <button 
-              type="button" 
-              className="btn-primary btn-compact" 
-              onClick={handleShareLink}
-            >
-              {copiedLink ? <Check size={14} className="text-emerald" /> : <Share2 size={14} />}
-              <span>{copiedLink ? 'Copied!' : 'Share Link'}</span>
-            </button>
-            <button 
-              type="button" 
-              className="btn-secondary btn-compact" 
-              onClick={onOpenAbout}
-              title="How IntekDrop Works & Frequently Asked Questions"
-            >
-              <Sparkles size={13} className="text-cyan" />
-              <span>About &amp; FAQ</span>
-            </button>
-          </div>
-        </aside>
-      )}
-
-      {/* If dismissed, subtle floating reopen pill in the corner */}
-      {peers.length === 0 && isTipDismissed && (
-        <button
-          type="button"
-          className="radar-restore-tip-btn"
-          onClick={() => setIsTipDismissed(false)}
-          title="Show device pairing guide"
-        >
-          <Radio size={14} className="text-cyan animate-pulse" />
-          <span>Nearby Helper</span>
-        </button>
+          <button
+            type="button"
+            className="btn-radar-scan-more"
+            onClick={() => onOpenQr?.('show')}
+            title="Show my QR Code"
+          >
+            <QrCode size={16} />
+            <span>Show QR</span>
+          </button>
+          <button
+            type="button"
+            className="btn-radar-qr-show"
+            onClick={handleShareLink}
+            title="Copy pairing link"
+          >
+            {copiedLink ? <Check size={16} className="text-emerald" /> : <Share2 size={16} />}
+            <span>{copiedLink ? 'Copied!' : 'Share Link'}</span>
+          </button>
+          <button
+            type="button"
+            className="btn-radar-qr-show"
+            onClick={onOpenAbout}
+            title="How IntekDrop Works & Frequently Asked Questions"
+          >
+            <Sparkles size={15} className="text-cyan" />
+            <span>About &amp; FAQ</span>
+          </button>
+        </div>
       )}
 
       {/* Floating Active Transfers HUD */}

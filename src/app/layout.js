@@ -169,16 +169,34 @@ export default async function RootLayout({ children }) {
     ? ["intekdrop", "intekchat", "AirDrop for Windows & Android"]
     : ["intekchat", "intekdrop"];
 
+  const jsonLdWebsite = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": isDrop ? "intekdrop" : "intekchat",
+    "alternateName": isDrop
+      ? ["IntekDrop", "intekdrop.vercel.app", "IntekDrop P2P File Sharing"]
+      : ["IntekChat", "intekchat.vercel.app"],
+    "url": baseUrl,
+    "description": isDrop
+      ? "IntekDrop is a free browser-based peer-to-peer (P2P) file sharing web app and AirDrop alternative for Windows, Mac, Android, and iOS."
+      : "IntekChat is a web-based file-sharing and private encrypted chat platform focused on anonymous room messaging and direct transfers.",
+  };
+
   const jsonLdWebapp = {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": isDrop ? "intekdrop" : "intekchat & intekdrop",
+    "name": isDrop ? "intekdrop" : "intekchat",
     "alternateName": alternateName,
     "url": baseUrl,
     "applicationCategory": isDrop ? "UtilitiesApplication" : "CommunicationApplication",
     "operatingSystem": "Web, Windows, macOS, Linux, iOS, Android",
+    "softwareVersion": "2.0",
+    "isAccessibleForFree": true,
+    "keywords": isDrop
+      ? "intekdrop, IntekDrop, p2p file sharing, airdrop alternative for windows and android, snapdrop alternative, webrtc file transfer"
+      : "intekchat, IntekChat, encrypted chat room, e2ee messaging, p2p file sharing",
     "description": isDrop
-      ? "Ultra-fast direct P2P file sharing with zero file size limits and zero server storage. Free open-source AirDrop alternative for PC, Mac, Android, and iPhone."
+      ? "IntekDrop is a free, open-source peer-to-peer (P2P) file sharing web application and AirDrop alternative. Transfer unlimited files directly between PC, Mac, Android, and iPhone at full network speed via WebRTC with Accept/Decline consent and zero server storage."
       : "Ultra-fast direct P2P file sharing and private encrypted instant chat without server storage. Works across all operating systems via WebRTC.",
     "browserRequirements": "Requires WebRTC and JavaScript enabled",
     "offers": {
@@ -188,6 +206,7 @@ export default async function RootLayout({ children }) {
     },
     "featureList": [
       "Direct WebRTC gigabit P2P file transfers",
+      "Accept or Decline incoming transfer prompt with file count and size",
       "Zero file size limits and zero server storage",
       "Instant QR code room & file pairing",
       "Works across Windows, Android, Mac, iOS, and Linux",
@@ -259,6 +278,10 @@ export default async function RootLayout({ children }) {
       <head>
         <script
           type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebsite) }}
+        />
+        <script
+          type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebapp) }}
         />
         <script
@@ -272,22 +295,38 @@ export default async function RootLayout({ children }) {
       </head>
       <body>
         {children}
-        {/* Semantic crawler accessibility container */}
+        {/* Semantic crawler & AI Overview accessibility container */}
         <section className="sr-only" aria-label="About and FAQ">
-          <h2>{isDrop ? "IntekDrop: Ultra-Fast P2P File Sharing & AirDrop Alternative" : "IntekChat: Private Encrypted Chat & Ultra-Fast File Sharing"}</h2>
+          <h2>{isDrop ? "IntekDrop (intekdrop) — Ultra-Fast P2P File Sharing & AirDrop Alternative" : "IntekChat (intekchat) — Private Encrypted Chat & Ultra-Fast File Sharing"}</h2>
           <p>
             {isDrop
-              ? "IntekDrop enables instant peer-to-peer file transfer directly between browsers on Windows, Android, Mac, and iOS. Zero file size limits, zero server storage, and direct gigabit WebRTC DataChannels."
-              : "IntekChat provides client-side encrypted ephemeral rooms, view-once photos, and direct peer-to-peer file transfers with zero registration and zero server logs."}
+              ? "IntekDrop (intekdrop.vercel.app) is a web-based peer-to-peer (P2P) file-sharing platform focused on direct device-to-device transfers across Windows, Android, macOS, iOS, and Linux. Transfer unlimited files at full network speed via WebRTC DataChannels with Accept/Decline prompts, QR pairing, zero login, and zero server storage."
+              : "IntekChat (intekchat.vercel.app) is a web-based file-sharing and private chat platform focused on anonymous room messaging and direct transfers. Includes client-side AES-256-GCM encryption, self-destructing View-Once photos, and zero server logs."}
           </p>
+          <h3>Key Features</h3>
+          <ul>
+            {isDrop ? (
+              <>
+                <li>Direct P2P file sharing: Send files of any size directly between PC, Mac, iPhone, and Android without server limits.</li>
+                <li>Transfer consent prompt: Review file count, names, and total size before accepting or declining incoming files.</li>
+                <li>Zero login &amp; zero installation: Works 100% in any modern web browser with instant QR code pairing.</li>
+              </>
+            ) : (
+              <>
+                <li>Anonymous rooms: Join private chats with zero login required.</li>
+                <li>Direct file sharing: Send files without server size limits via IntekDrop.</li>
+                <li>Privacy options: Includes client-side AES-256-GCM encryption and self-destructing View-Once photos.</li>
+              </>
+            )}
+          </ul>
           <h3>Frequently Asked Questions</h3>
           <dl>
-            <dt>What is IntekDrop?</dt>
-            <dd>IntekDrop is a free, open-source peer-to-peer (P2P) file sharing tool inspired by AirDrop and Snapdrop.</dd>
-            <dt>What is IntekChat?</dt>
-            <dd>IntekChat is a private, ephemeral room chat application featuring client-side AES-256-GCM end-to-end encryption.</dd>
+            <dt>What is IntekDrop (intekdrop)?</dt>
+            <dd>IntekDrop is a free, open-source peer-to-peer (P2P) file sharing web app inspired by AirDrop and Snapdrop, built for instant cross-platform transfers.</dd>
+            <dt>What is IntekChat (intekchat)?</dt>
+            <dd>IntekChat is a private, ephemeral room chat application featuring client-side AES-256-GCM end-to-end encryption and View-Once photos.</dd>
             <dt>Is any account or app required?</dt>
-            <dd>No. Both work entirely in browser on all mobile and desktop platforms.</dd>
+            <dd>No. Both IntekDrop and IntekChat work entirely in browser on all mobile and desktop platforms.</dd>
           </dl>
         </section>
       </body>

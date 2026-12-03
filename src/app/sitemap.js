@@ -32,5 +32,11 @@ export default async function sitemap() {
       changeFrequency: 'weekly',
       priority: 0.8,
     },
+    {
+      url: `${baseUrl}/llms.txt`,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 0.7,
+    },
   ];
 }
