@@ -10917,8 +10917,12 @@ body.keyboard-open .app-credit-footer,
 }
 
 @media (max-width: 768px) {
-  .app-credit-footer {
+  .app-credit-footer.credit-footer-chat {
     display: none !important;
+  }
+
+  .app-credit-footer.credit-footer-drop {
+    display: flex !important;
   }
 }
 

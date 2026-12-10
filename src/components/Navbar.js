@@ -664,7 +664,7 @@ export default function Navbar({
                   <div className="mobile-menu-credit-footer">
                     <span className="credit-line credit-line-left" aria-hidden="true" />
                     <span className="credit-text">
-                      Created by{' '}
+                      Designed &amp; Developed by{' '}
                       <a
                         href="https://intekhab-ansari.vercel.app/"
                         target="_blank"

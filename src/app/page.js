@@ -2638,11 +2638,11 @@ export default function Home() {
         )}
       </main>
 
-      {/* Sleek Single-Line Creator Footer */}
-      <footer className="app-credit-footer">
+      {/* Sleek Single-Line Creator Footer (always visible on IntekDrop; desktop-only on IntekChat) */}
+      <footer className={`app-credit-footer ${activeTab === 'drop' ? 'credit-footer-drop' : 'credit-footer-chat'}`}>
         <span className="credit-line credit-line-left" aria-hidden="true" />
         <span className="credit-text">
-          Created by{' '}
+          Designed &amp; Developed by{' '}
           <a
             href="https://intekhab-ansari.vercel.app/"
             target="_blank"
