@@ -553,7 +553,9 @@ export default function ChatView({
   onToggleWallpaperBlur: propOnToggleWallpaperBlur,
   autoDeleteExpiresAt = null,
   isStealthTextMode: propStealthTextMode,
-  onSetStealthTextMode
+  onSetStealthTextMode,
+  isSidebarOpen: propSidebarOpen,
+  onSetSidebarOpen
 }) {
   const avatarStyle = getAvatarColor(userProfile?.colorIndex || 0);
   const [inputText, setInputText] = useState('');
@@ -575,7 +577,13 @@ export default function ChatView({
     setLocalStealthTextMode(next);
     onSetStealthTextMode?.(next);
   }, [isStealthTextMode, onSetStealthTextMode]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [localSidebarOpen, setLocalSidebarOpen] = useState(false);
+  const isSidebarOpen = propSidebarOpen !== undefined ? propSidebarOpen : localSidebarOpen;
+  const setIsSidebarOpen = useCallback((val) => {
+    const next = typeof val === 'function' ? val(isSidebarOpen) : val;
+    setLocalSidebarOpen(next);
+    onSetSidebarOpen?.(next);
+  }, [isSidebarOpen, onSetSidebarOpen]);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
   const toolsMenuRef = useRef(null);
 

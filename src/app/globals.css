@@ -10887,3 +10887,76 @@ body.keyboard-open .app-credit-footer,
     display: none !important;
   }
 }
+
+/* ==========================================================================
+   ULTRA-COMPACT ROOM MODAL & MAXIMUM MOBILE CHAT SPACE
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Hide Details toggle & redundant mobile identity strip (Details is in Quick Menu) */
+  .btn-sidebar-open,
+  .mobile-identity-strip {
+    display: none !important;
+  }
+
+  .chat-header {
+    min-height: 36px !important;
+    padding: 0.25rem 0.65rem !important;
+  }
+
+  /* Make RoomModal genuinely compact so it fits without scrolling */
+  .room-modal-card {
+    max-height: none !important;
+    padding: 0.75rem 0.8rem !important;
+  }
+
+  .room-modal-card .modal-header {
+    margin-bottom: 0.45rem !important;
+    padding-bottom: 0.4rem !important;
+  }
+
+  .room-modal-card .modal-title-group h3 {
+    font-size: 1rem !important;
+  }
+
+  .room-modal-subtitle,
+  .protect-desc,
+  .autodelete-hint,
+  .leave-room-section-card,
+  .delete-room-section-card {
+    display: none !important;
+  }
+
+  .current-room-banner {
+    padding: 0.5rem 0.65rem !important;
+    margin-bottom: 0.45rem !important;
+    gap: 0.45rem !important;
+  }
+
+  .room-modal-tabs {
+    margin-bottom: 0.45rem !important;
+  }
+
+  .room-form {
+    gap: 0.5rem !important;
+  }
+
+  .password-protect-card,
+  .autodelete-box {
+    padding: 0.45rem 0.6rem !important;
+  }
+
+  .autodelete-chips {
+    gap: 0.3rem !important;
+    margin-top: 0.35rem !important;
+  }
+
+  .autodelete-chip {
+    padding: 0.24rem 0.48rem !important;
+    font-size: 0.7rem !important;
+  }
+
+  .room-modal-card .modal-footer {
+    margin-top: 0.55rem !important;
+    padding-top: 0.45rem !important;
+  }
+}

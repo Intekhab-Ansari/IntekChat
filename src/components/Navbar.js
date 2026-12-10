@@ -23,7 +23,8 @@ import {
   Type,
   LayoutGrid,
   Trash2,
-  LogOut
+  LogOut,
+  PanelLeft
 } from 'lucide-react';
 import { getAvatarColor, formatRemainingTime } from '@/lib/peer';
 import { sounds } from '@/lib/sound';
@@ -58,6 +59,7 @@ export default function Navbar({
   onOpenAbout,
   isStealthTextMode = false,
   onToggleStealthText,
+  onOpenRoomDetails,
   onClearChat,
   onLeaveRoom
 }) {
@@ -482,6 +484,23 @@ export default function Navbar({
                     {/* Chat-specific quick options inside existing Quick Menu */}
                     {activeTab === 'chat' && (
                       <>
+                        {roomName && (
+                          <button
+                            type="button"
+                            className="mobile-menu-item"
+                            onClick={() => {
+                              sounds.playClick();
+                              setShowMobileMenu(false);
+                              onOpenRoomDetails?.();
+                            }}
+                          >
+                            <div className="mobile-item-left">
+                              <PanelLeft size={15} className="text-cyan" />
+                              <span>Room Details</span>
+                            </div>
+                          </button>
+                        )}
+
                         <button
                           type="button"
                           className="mobile-menu-item"
