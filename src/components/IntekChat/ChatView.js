@@ -2154,6 +2154,18 @@ export default function ChatView({
 
         {/* Input Composer Dock */}
         <div className="chat-input-wrapper">
+          {/* Snapchat-style bottom-left live online indicator once joined in a room */}
+          {roomName && (
+            <div className="snap-presence-bar" aria-live="polite">
+              <span className={`snap-presence-dot ${peers.length > 0 ? 'is-online' : 'is-offline'}`} />
+              <span className="snap-presence-text">
+                {peers.length > 0
+                  ? (peers.length === 1 ? `${peers[0].name || 'Peer'} online` : `${peers.length} online`)
+                  : 'Offline • Waiting for peer'}
+              </span>
+            </div>
+          )}
+
           {/* Active Reply Banner */}
           {replyingTo && (
             <div className="reply-preview-dock">

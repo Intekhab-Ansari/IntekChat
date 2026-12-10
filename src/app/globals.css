@@ -11311,3 +11311,131 @@ body.keyboard-open .app-credit-footer,
     flex-shrink: 0 !important;
   }
 }
+
+/* ==========================================================================
+   FIX TOOLS DROPDOWN CLIPPING & SNAPCHAT-STYLE BOTTOM-LEFT ONLINE INDICATOR
+   ========================================================================== */
+.chat-header {
+  overflow: visible !important;
+}
+
+@media (max-width: 768px) {
+  .tools-dropdown-menu {
+    position: fixed !important;
+    top: 96px !important;
+    right: 10px !important;
+    width: min(225px, calc(100vw - 20px)) !important;
+    max-height: 62dvh !important;
+    overflow-y: auto !important;
+    z-index: 999 !important;
+  }
+}
+
+.snap-presence-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.35rem 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text-dim, #94a3b8);
+  user-select: none;
+}
+
+.snap-presence-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.snap-presence-dot.is-online {
+  background: #22c55e;
+  box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25), 0 0 8px rgba(34, 197, 94, 0.8);
+  animation: snapOnlinePulse 2s ease-in-out infinite;
+}
+
+.snap-presence-dot.is-offline {
+  background: #64748b;
+  opacity: 0.7;
+}
+
+.snap-presence-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes snapOnlinePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25), 0 0 8px rgba(34, 197, 94, 0.8);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.1), 0 0 12px rgba(34, 197, 94, 1);
+  }
+}
+
+.tools-dropdown-menu .mobile-menu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.45rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.tools-dropdown-menu .mobile-menu-title {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-dim, #94a3b8);
+}
+
+.tools-dropdown-menu .mobile-menu-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-muted, #cbd5e1);
+  cursor: pointer;
+}
+
+.tools-dropdown-menu .mobile-menu-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.tools-dropdown-menu .mobile-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.42rem 0.55rem;
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-main, #f1f5f9);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s ease;
+}
+
+.tools-dropdown-menu .mobile-menu-item:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.tools-dropdown-menu .mobile-item-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
