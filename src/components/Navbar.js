@@ -574,45 +574,28 @@ export default function Navbar({
                       <span className="mobile-item-badge profile-badge">{userProfile?.name || 'Anonymous'}</span>
                     </button>
                   </div>
+
+                  {/* Sleek Linen Creator Credit inside Mobile Quick Menu */}
+                  <div className="mobile-menu-credit-footer">
+                    <span className="credit-line credit-line-left" aria-hidden="true" />
+                    <span className="credit-text">
+                      Created by{' '}
+                      <a
+                        href="https://intekhab-ansari.vercel.app/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="credit-author-link"
+                        onClick={() => setShowMobileMenu(false)}
+                      >
+                        Intekhab Ansari
+                      </a>
+                    </span>
+                    <span className="credit-line credit-line-right" aria-hidden="true" />
+                  </div>
                 </div>
               </>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Mobile Flagship Switcher Bar (Always visible on mobile just like desktop) */}
-      <div className="mobile-sub-navbar">
-        <div className="mobile-tabs-container" role="tablist" aria-label="App Mode Switcher">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'drop'}
-            className={`mobile-tab-btn mobile-tab-drop ${activeTab === 'drop' ? 'active' : ''}`}
-            onClick={() => {
-              sounds.playClick();
-              setActiveTab('drop');
-            }}
-          >
-            <Radio size={15} />
-            <span>IntekDrop</span>
-            <span className="tab-pill pill-drop">Files</span>
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'chat'}
-            className={`mobile-tab-btn mobile-tab-chat ${activeTab === 'chat' ? 'active' : ''}`}
-            onClick={() => {
-              sounds.playClick();
-              setActiveTab('chat');
-            }}
-          >
-            <MessageSquare size={15} />
-            <span>IntekChat</span>
-            <span className="tab-pill pill-chat">Chat</span>
-          </button>
         </div>
       </div>
     </header>

@@ -6696,12 +6696,7 @@ body {
   }
 
   .mobile-sub-navbar {
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-    padding: 0.45rem 0.75rem 0.55rem;
-    background: var(--bg-sidebar);
-    border-bottom: 1px solid var(--border-subtle);
+    display: none !important;
   }
 
   .mobile-tabs-container {
@@ -10705,4 +10700,22 @@ html.keyboard-open .app-credit-footer,
 body.keyboard-open .app-credit-footer,
 .keyboard-open .app-credit-footer {
   display: none !important;
+}
+
+.mobile-menu-credit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-size: 0.68rem;
+  color: var(--text-dim, #94a3b8);
+}
+
+@media (max-width: 768px) {
+  .app-credit-footer {
+    display: none !important;
+  }
 }
