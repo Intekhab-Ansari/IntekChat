@@ -2627,6 +2627,23 @@ export default function Home() {
         )}
       </main>
 
+      {/* Sleek Single-Line Creator Footer */}
+      <footer className="app-credit-footer">
+        <span className="credit-line credit-line-left" aria-hidden="true" />
+        <span className="credit-text">
+          Created by{' '}
+          <a
+            href="https://intekhab-ansari.vercel.app/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="credit-author-link"
+          >
+            Intekhab Ansari
+          </a>
+        </span>
+        <span className="credit-line credit-line-right" aria-hidden="true" />
+      </footer>
+
       {/* Profile Customization Modal */}
       <ProfileModal
         isOpen={isProfileModalOpen}

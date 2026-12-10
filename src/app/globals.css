@@ -10600,3 +10600,109 @@ body {
     background-position: -200% 0;
   }
 }
+
+/* ==========================================================================
+   SLEEK SINGLE-LINE CREATOR FOOTER (LINEN / HAIRLINE DESIGN)
+   ========================================================================== */
+.app-credit-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 26px;
+  padding: 0 1rem;
+  flex-shrink: 0;
+  background-color: var(--bg-sidebar, #080d1a);
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  border-top: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--text-dim, #94a3b8);
+  z-index: 35;
+  user-select: none;
+}
+
+.credit-line {
+  flex: 1;
+  max-width: 140px;
+  height: 1px;
+}
+
+.credit-line-left {
+  background: linear-gradient(90deg, transparent, rgba(56, 189, 248, 0.45));
+}
+
+.credit-line-right {
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.45), transparent);
+}
+
+.credit-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+
+.credit-author-link {
+  font-weight: 700;
+  background: linear-gradient(90deg, #38bdf8, #a855f7);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-decoration: none;
+  transition: opacity 0.2s ease, filter 0.2s ease;
+}
+
+.credit-author-link:hover {
+  opacity: 0.9;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.45));
+  text-decoration: underline;
+  text-decoration-color: rgba(56, 189, 248, 0.6);
+  text-underline-offset: 2px;
+}
+
+[data-theme="silk"] .app-credit-footer {
+  background-color: #f8fafc;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.025) 0px,
+      rgba(15, 23, 42, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      rgba(15, 23, 42, 0.02) 0px,
+      rgba(15, 23, 42, 0.02) 1px,
+      transparent 1px,
+      transparent 4px
+    );
+  color: #64748b;
+}
+
+[data-theme="silk"] .credit-author-link {
+  background: linear-gradient(90deg, #0284c7, #7c3aed);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+html.keyboard-open .app-credit-footer,
+body.keyboard-open .app-credit-footer,
+.keyboard-open .app-credit-footer {
+  display: none !important;
+}
