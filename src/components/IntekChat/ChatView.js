@@ -1747,7 +1747,7 @@ export default function ChatView({
                 title="Show Room Details & Participants"
               >
                 <PanelLeft size={15} className="flex-shrink-0" />
-                <span className="btn-sidebar-label">Details</span>
+                <span className="btn-sidebar-label">Room Details</span>
               </button>
             )}
 

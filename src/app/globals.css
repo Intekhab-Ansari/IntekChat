@@ -11096,8 +11096,7 @@ body.keyboard-open .app-credit-footer,
    ========================================================================== */
 @media (max-width: 768px) {
 
-  /* Hide Details toggle & redundant mobile identity strip (Details is in Quick Menu) */
-  .btn-sidebar-open,
+  /* Hide redundant mobile identity strip while keeping Room Details toggle visible */
   .mobile-identity-strip {
     display: none !important;
   }
