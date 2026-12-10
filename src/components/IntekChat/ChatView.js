@@ -569,24 +569,29 @@ export default function ChatView({
   const [isStealthTextMode, setIsStealthTextMode] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
+  const toolsMenuRef = useRef(null);
+
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('intekchat_tools_open');
-      if (saved !== null) {
-        setIsToolsOpen(saved === 'true');
+    if (!isToolsOpen) return;
+    const handleOutside = (e) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target)) {
+        setIsToolsOpen(false);
       }
-    }
-  }, []);
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') setIsToolsOpen(false);
+    };
+    window.addEventListener('pointerdown', handleOutside, true);
+    window.addEventListener('keydown', handleEsc, true);
+    return () => {
+      window.removeEventListener('pointerdown', handleOutside, true);
+      window.removeEventListener('keydown', handleEsc, true);
+    };
+  }, [isToolsOpen]);
 
   const handleToggleTools = useCallback(() => {
     sounds.playClick();
-    setIsToolsOpen(prev => {
-      const next = !prev;
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('intekchat_tools_open', String(next));
-      }
-      return next;
-    });
+    setIsToolsOpen(prev => !prev);
   }, []);
 
   const handleTriggerLeave = useCallback(() => {
@@ -1770,13 +1775,13 @@ export default function ChatView({
             </span>
           </div>
 
-          <div className="header-right">
+          <div className="header-right tools-menu-wrap" ref={toolsMenuRef}>
             {/* Ambient Quick Tools Animated Toggle Button */}
             <button
               type="button"
               className={`btn-tools-toggle ${isToolsOpen ? 'is-active' : ''}`}
               onClick={handleToggleTools}
-              title={isToolsOpen ? "Hide Quick Tools shelf" : "Show Quick Tools shelf (Appearance, Stealth, QR, Clear)"}
+              title={isToolsOpen ? "Hide Room Tools" : "Show Room Tools (Appearance, Stealth, QR, Clear)"}
               aria-expanded={isToolsOpen}
             >
               <SlidersHorizontal size={14} className="tools-toggle-icon" />
@@ -1784,137 +1789,178 @@ export default function ChatView({
               {isStealthTextMode && <span className="tools-active-dot" title="Discreet Text Mode Active" />}
               <ChevronDown size={14} className={`tools-toggle-chevron ${isToolsOpen ? 'is-flipped' : ''}`} />
             </button>
-          </div>
-        </div>
 
-        {/* Ambient Sliding Quick Tools Shelf */}
-        <div className={`chat-tools-shelf ${isToolsOpen ? 'tools-shelf-open' : ''}`}>
-          <div className="tools-shelf-track">
-            {/* 1. Edit Room Chip */}
-            <button
-              type="button"
-              className="shelf-tool-chip chip-edit"
-              onClick={() => {
-                sounds.playClick();
-                if (onOpenEditRoom) onOpenEditRoom();
-                else onOpenRoomModal?.();
-              }}
-              title="Edit Room ID and Password Protection"
-            >
-              <Edit3 size={14} className="chip-icon" />
-              <span className="chip-label">Edit Room</span>
-            </button>
+            {/* Vertical Quick Tools Dropdown Menu (Just like Quick Menu — zero horizontal scroll) */}
+            {isToolsOpen && (
+              <>
+                <div
+                  className="tools-dropdown-backdrop"
+                  onClick={() => setIsToolsOpen(false)}
+                />
+                <div className="tools-dropdown-menu animate-fade-in" role="menu">
+                  <div className="mobile-menu-header">
+                    <span className="mobile-menu-title">Room Tools</span>
+                    <button
+                      type="button"
+                      className="mobile-menu-close-btn"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                      }}
+                      aria-label="Close Room Tools"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
 
-            {/* 2. Switch to Text / Rich Media */}
-            <button
-              type="button"
-              className={`shelf-tool-chip chip-stealth ${isStealthTextMode ? 'is-stealth-active' : ''}`}
-              onClick={() => {
-                sounds.playClick();
-                setIsStealthTextMode(!isStealthTextMode);
-              }}
-              title="Switch between Rich Media Mode and Discreet Text-Only Mode (Stealth Privacy)"
-            >
-              {isStealthTextMode ? (
-                <>
-                  <LayoutGrid size={14} className="chip-icon" />
-                  <span className="chip-label">Rich Media Mode</span>
-                </>
-              ) : (
-                <>
-                  <Type size={14} className="chip-icon" />
-                  <span className="chip-label">Switch to Text</span>
-                </>
-              )}
-            </button>
+                  <div className="mobile-menu-items">
+                    {/* 1. Edit Room */}
+                    <button
+                      type="button"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                        if (onOpenEditRoom) onOpenEditRoom();
+                        else onOpenRoomModal?.();
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        <Edit3 size={16} className="text-cyan" />
+                        <span>Edit Room</span>
+                      </div>
+                    </button>
 
-            {/* 3. Appearance / Wallpaper */}
-            <button
-              type="button"
-              className="shelf-tool-chip chip-appearance"
-              onClick={() => {
-                sounds.playClick();
-                if (onOpenAppearance) {
-                  onOpenAppearance('wallpaper');
-                } else {
-                  setIsWallpaperModalOpen(true);
-                }
-              }}
-              title="Theme & Chat Wallpaper"
-            >
-              <Palette size={14} className="chip-icon" />
-              <span className="chip-label">Appearance</span>
-            </button>
+                    {/* 2. Switch to Text / Rich Media */}
+                    <button
+                      type="button"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsStealthTextMode(!isStealthTextMode);
+                        setIsToolsOpen(false);
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        {isStealthTextMode ? (
+                          <LayoutGrid size={16} className="text-accent" />
+                        ) : (
+                          <Type size={16} className="text-cyan" />
+                        )}
+                        <span>{isStealthTextMode ? 'Rich Media Mode' : 'Switch to Text'}</span>
+                      </div>
+                      {isStealthTextMode && <span className="mobile-item-badge text-accent">Active</span>}
+                    </button>
 
-            {/* 4. Room QR */}
-            <button
-              type="button"
-              className="shelf-tool-chip chip-qr"
-              onClick={() => {
-                sounds.playClick();
-                onOpenQr?.();
-              }}
-              title="Share Room QR Code & Credentials"
-            >
-              <QrCode size={14} className="chip-icon" />
-              <span className="chip-label">Room QR</span>
-            </button>
+                    {/* 3. Appearance / Wallpaper */}
+                    <button
+                      type="button"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                        if (onOpenAppearance) {
+                          onOpenAppearance('wallpaper');
+                        } else {
+                          setIsWallpaperModalOpen(true);
+                        }
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        <Palette size={16} className="text-accent" />
+                        <span>Appearance</span>
+                      </div>
+                    </button>
 
-            {/* 5. Clear Chat */}
-            <button
-              type="button"
-              className="shelf-tool-chip chip-clear"
-              onClick={() => {
-                sounds.playClick();
-                if (window.confirm('Clear all chat messages from this session?')) {
-                  onClearChat();
-                }
-              }}
-              title="Instant wipe of chat history (Zero Trace)"
-            >
-              <Trash2 size={14} className="chip-icon" />
-              <span className="chip-label">Clear Chat</span>
-            </button>
+                    {/* 4. Room QR */}
+                    <button
+                      type="button"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                        onOpenQr?.();
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        <QrCode size={16} className="text-cyan" />
+                        <span>Room QR</span>
+                      </div>
+                    </button>
 
-            {/* 6. Leave Room */}
-            {roomName && (
-              <button
-                type="button"
-                className="shelf-tool-chip chip-leave"
-                onClick={handleTriggerLeave}
-                title="Leave room and return to local network"
-              >
-                <LogOut size={14} className="chip-icon" />
-                <span className="chip-label">Leave</span>
-              </button>
+                    {/* 5. Clear Chat */}
+                    <button
+                      type="button"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                        if (window.confirm('Clear all chat messages from this session?')) {
+                          onClearChat();
+                        }
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        <Trash2 size={16} className="text-amber" />
+                        <span>Clear Chat</span>
+                      </div>
+                    </button>
+
+                    {/* 6. Leave Room */}
+                    {roomName && (
+                      <button
+                        type="button"
+                        className="mobile-menu-item"
+                        onClick={() => {
+                          setIsToolsOpen(false);
+                          handleTriggerLeave();
+                        }}
+                      >
+                        <div className="mobile-item-left">
+                          <LogOut size={16} className="text-muted" />
+                          <span>Leave Room</span>
+                        </div>
+                      </button>
+                    )}
+
+                    {/* 7. Delete Room */}
+                    {roomName && (
+                      <button
+                        type="button"
+                        className="mobile-menu-item"
+                        onClick={() => {
+                          setIsToolsOpen(false);
+                          handleTriggerDelete();
+                        }}
+                      >
+                        <div className="mobile-item-left">
+                          <Trash2 size={16} className="text-pink" />
+                          <span className="text-pink">Delete Room</span>
+                        </div>
+                      </button>
+                    )}
+
+                    {/* 8. IntekEdit Suite */}
+                    <a
+                      href="https://intekedit.vercel.app"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mobile-menu-item"
+                      onClick={() => {
+                        sounds.playClick();
+                        setIsToolsOpen(false);
+                      }}
+                    >
+                      <div className="mobile-item-left">
+                        <Sparkles size={16} className="text-emerald" />
+                        <span>IntekEdit Suite</span>
+                      </div>
+                      <ExternalLink size={13} className="text-emerald" />
+                    </a>
+                  </div>
+                </div>
+              </>
             )}
-
-            {/* 7. Delete Room */}
-            {roomName && (
-              <button
-                type="button"
-                className="shelf-tool-chip chip-delete-room"
-                onClick={handleTriggerDelete}
-                title="Permanently delete this room"
-              >
-                <Trash2 size={14} className="chip-icon text-pink" />
-                <span className="chip-label text-pink">Delete</span>
-              </button>
-            )}
-
-            {/* 8. IntekEdit Suite Companion Tool */}
-            <a
-              href="https://intekedit.vercel.app"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shelf-tool-chip chip-intekedit"
-              onClick={() => sounds.playClick()}
-              title="Open IntekEdit: 100% Private Document & Photo Suite (Zero Uploads)"
-            >
-              <Sparkles size={14} className="chip-icon text-emerald" />
-              <span className="chip-label">IntekEdit Suite</span>
-              <ExternalLink size={11} className="chip-arrow text-emerald" />
-            </a>
           </div>
         </div>
 

@@ -10719,3 +10719,36 @@ body.keyboard-open .app-credit-footer,
     display: none !important;
   }
 }
+
+/* Vertical Room Tools Dropdown Menu (Matches Quick Menu style) */
+.tools-menu-wrap {
+  position: relative;
+}
+
+.tools-dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.tools-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 240px;
+  max-width: calc(100vw - 1.5rem);
+  background: var(--bg-surface, #0d1527);
+  border: 1px solid var(--border-bright, rgba(56, 189, 248, 0.3));
+  border-radius: 16px;
+  padding: 0.75rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 24px rgba(59, 130, 246, 0.14);
+  backdrop-filter: blur(20px);
+  z-index: 60;
+}
+
+[data-theme="silk"] .tools-dropdown-menu {
+  background: #ffffff;
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
+}
