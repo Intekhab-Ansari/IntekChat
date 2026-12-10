@@ -76,6 +76,7 @@ export default function Home() {
   const [customWallpaper, setCustomWallpaper] = useState(null);
   const [wallpaperOpacity, setWallpaperOpacity] = useState(18);
   const [wallpaperBlur, setWallpaperBlur] = useState(false);
+  const [isStealthTextMode, setIsStealthTextMode] = useState(false);
 
   const socketRef = useRef(null);
   const webrtcRef = useRef(null);
@@ -2564,6 +2565,10 @@ export default function Home() {
         onOpenRoomModal={() => handleOpenRoomModal()}
         autoDeleteExpiresAt={autoDeleteExpiresAt}
         onOpenAbout={() => setIsAboutModalOpen(true)}
+        isStealthTextMode={isStealthTextMode}
+        onToggleStealthText={() => setIsStealthTextMode((prev) => !prev)}
+        onClearChat={handleClearChat}
+        onLeaveRoom={handleLeaveRoom}
       />
 
       {/* Main View Area */}
@@ -2623,6 +2628,8 @@ export default function Home() {
             onChangeWallpaperOpacity={handleChangeWallpaperOpacity}
             onToggleWallpaperBlur={handleToggleWallpaperBlur}
             autoDeleteExpiresAt={autoDeleteExpiresAt}
+            isStealthTextMode={isStealthTextMode}
+            onSetStealthTextMode={setIsStealthTextMode}
           />
         )}
       </main>

@@ -19,7 +19,11 @@ import {
   Sparkles,
   ExternalLink,
   Clock,
-  HelpCircle
+  HelpCircle,
+  Type,
+  LayoutGrid,
+  Trash2,
+  LogOut
 } from 'lucide-react';
 import { getAvatarColor, formatRemainingTime } from '@/lib/peer';
 import { sounds } from '@/lib/sound';
@@ -51,7 +55,11 @@ export default function Navbar({
   isRoomProtected = false,
   onOpenRoomModal,
   autoDeleteExpiresAt = null,
-  onOpenAbout
+  onOpenAbout,
+  isStealthTextMode = false,
+  onToggleStealthText,
+  onClearChat,
+  onLeaveRoom
 }) {
   const [copied, setCopied] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -464,11 +472,68 @@ export default function Navbar({
                       }}
                     >
                       <div className="mobile-item-left">
-                        <Plus size={16} className="text-cyan" />
+                        <Plus size={15} className="text-cyan" />
                         <span>Room Manager</span>
                       </div>
                       {roomName && <span className="mobile-item-badge font-mono">#{roomName}</span>}
                     </button>
+
+                    {/* Chat-specific quick options inside existing Quick Menu */}
+                    {activeTab === 'chat' && (
+                      <>
+                        <button
+                          type="button"
+                          className="mobile-menu-item"
+                          onClick={() => {
+                            sounds.playClick();
+                            onToggleStealthText?.();
+                            setShowMobileMenu(false);
+                          }}
+                        >
+                          <div className="mobile-item-left">
+                            {isStealthTextMode ? <LayoutGrid size={15} className="text-accent" /> : <Type size={15} className="text-cyan" />}
+                            <span>{isStealthTextMode ? 'Rich Media Mode' : 'Switch to Text'}</span>
+                          </div>
+                          {isStealthTextMode && <span className="mobile-item-badge text-accent">On</span>}
+                        </button>
+
+                        <button
+                          type="button"
+                          className="mobile-menu-item"
+                          onClick={() => {
+                            sounds.playClick();
+                            setShowMobileMenu(false);
+                            if (window.confirm('Clear all chat messages from this session?')) {
+                              onClearChat?.();
+                            }
+                          }}
+                        >
+                          <div className="mobile-item-left">
+                            <Trash2 size={15} className="text-amber" />
+                            <span>Clear Chat</span>
+                          </div>
+                        </button>
+
+                        {roomName && (
+                          <button
+                            type="button"
+                            className="mobile-menu-item"
+                            onClick={() => {
+                              sounds.playClick();
+                              setShowMobileMenu(false);
+                              if (window.confirm(`Leave room #${roomName} and return to Local Wi-Fi?`)) {
+                                onLeaveRoom?.();
+                              }
+                            }}
+                          >
+                            <div className="mobile-item-left">
+                              <LogOut size={15} className="text-pink" />
+                              <span className="text-pink">Leave Room</span>
+                            </div>
+                          </button>
+                        )}
+                      </>
+                    )}
 
                     {/* QR Code & Scanner */}
                     <button

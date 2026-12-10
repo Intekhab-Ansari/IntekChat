@@ -10752,3 +10752,64 @@ body.keyboard-open .app-credit-footer,
   border-color: rgba(148, 163, 184, 0.35);
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.16);
 }
+
+/* ==========================================================================
+   COMPACT MOBILE DROPDOWNS & MODALS (NON-FULLSCREEN)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Hide duplicate Tools toggle in ChatView header on mobile (options are in Quick Menu) */
+  .tools-menu-wrap {
+    display: none !important;
+  }
+
+  /* Compact Quick Menu dropdown so it never covers the whole screen */
+  .mobile-menu-dropdown {
+    width: min(225px, calc(100vw - 20px)) !important;
+    max-height: 62dvh !important;
+    overflow-y: auto !important;
+    padding: 0.45rem 0.55rem !important;
+    border-radius: 14px !important;
+  }
+
+  .mobile-menu-header {
+    padding-bottom: 0.35rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+
+  .mobile-menu-tabs-header {
+    margin-bottom: 0.35rem !important;
+  }
+
+  .mobile-menu-tab-btn {
+    padding: 0.32rem 0.45rem !important;
+    font-size: 0.74rem !important;
+  }
+
+  .mobile-intekedit-card {
+    padding: 0.42rem 0.55rem !important;
+    margin-bottom: 0.35rem !important;
+  }
+
+  .mobile-intekedit-sub {
+    display: none !important;
+  }
+
+  .mobile-menu-item {
+    padding: 0.36rem 0.5rem !important;
+    font-size: 0.76rem !important;
+    border-radius: 8px !important;
+  }
+
+  .mobile-menu-credit-footer {
+    margin-top: 0.4rem !important;
+    padding-top: 0.38rem !important;
+    font-size: 0.64rem !important;
+  }
+
+  /* Compact modals on mobile so they don't take the whole screen */
+  .modal-card {
+    max-height: 76dvh !important;
+    max-width: min(360px, 92vw) !important;
+    padding: 0.9rem 0.85rem !important;
+  }
+}
