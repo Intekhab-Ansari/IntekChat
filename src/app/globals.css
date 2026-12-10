@@ -11107,9 +11107,10 @@ body.keyboard-open .app-credit-footer,
     padding: 0.25rem 0.65rem !important;
   }
 
-  /* Make RoomModal genuinely compact so it fits without scrolling */
+  /* Keep ALL RoomModal options visible in compact form */
   .room-modal-card {
-    max-height: none !important;
+    max-height: 82dvh !important;
+    overflow-y: auto !important;
     padding: 0.75rem 0.8rem !important;
   }
 
@@ -11125,9 +11126,32 @@ body.keyboard-open .app-credit-footer,
   .room-modal-subtitle,
   .protect-desc,
   .autodelete-hint,
+  .leave-room-desc,
+  .delete-room-desc {
+    display: none !important;
+  }
+
+  .room-preset-chips {
+    flex-wrap: wrap !important;
+    overflow-x: visible !important;
+    white-space: normal !important;
+    gap: 0.28rem !important;
+    margin-top: 0.35rem !important;
+  }
+
+  .room-preset-chips .preset-label {
+    width: auto !important;
+    margin-bottom: 0 !important;
+    text-align: left !important;
+  }
+
   .leave-room-section-card,
   .delete-room-section-card {
-    display: none !important;
+    padding: 0.45rem 0.6rem !important;
+    gap: 0.45rem !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
   }
 
   .current-room-banner {
