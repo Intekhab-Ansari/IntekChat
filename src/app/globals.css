@@ -11107,27 +11107,59 @@ body.keyboard-open .app-credit-footer,
     padding: 0.25rem 0.65rem !important;
   }
 
-  /* Keep ALL RoomModal options visible in compact form */
+  /* Keep RoomModal compact, clean, and non-duplicated */
   .room-modal-card {
-    max-height: 82dvh !important;
+    max-height: 84dvh !important;
     overflow-y: auto !important;
-    padding: 0.75rem 0.8rem !important;
+    padding: 0.85rem 0.9rem !important;
+    border: 1px solid rgba(56, 189, 248, 0.28) !important;
+    box-shadow: 0 22px 55px rgba(0, 0, 0, 0.8), 0 0 28px rgba(59, 130, 246, 0.14) !important;
   }
 
   .room-modal-card .modal-header {
-    margin-bottom: 0.45rem !important;
-    padding-bottom: 0.4rem !important;
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    gap: 0.65rem !important;
+    margin-bottom: 0.55rem !important;
+    padding-bottom: 0.5rem !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
   }
 
   .room-modal-card .modal-title-group h3 {
-    font-size: 1rem !important;
+    font-size: 1.02rem !important;
+    margin-top: 0.15rem !important;
   }
 
+  .modal-close-btn {
+    width: 32px !important;
+    height: 32px !important;
+    min-width: 32px !important;
+    border-radius: 10px !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #cbd5e1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+  }
+
+  .modal-close-btn:hover,
+  .modal-close-btn:active {
+    background: rgba(239, 68, 68, 0.18) !important;
+    border-color: rgba(239, 68, 68, 0.45) !important;
+    color: #ffffff !important;
+  }
+
+  /* Hide verbose descriptions and duplicate bottom Leave/Delete cards (already in top banner) */
   .room-modal-subtitle,
   .protect-desc,
   .autodelete-hint,
-  .leave-room-desc,
-  .delete-room-desc {
+  .leave-room-section-card,
+  .delete-room-section-card {
     display: none !important;
   }
 
@@ -11145,32 +11177,51 @@ body.keyboard-open .app-credit-footer,
     text-align: left !important;
   }
 
-  .leave-room-section-card,
-  .delete-room-section-card {
-    padding: 0.45rem 0.6rem !important;
-    gap: 0.45rem !important;
-    flex-direction: row !important;
-    align-items: center !important;
-    justify-content: space-between !important;
-  }
-
   .current-room-banner {
-    padding: 0.5rem 0.65rem !important;
-    margin-bottom: 0.45rem !important;
-    gap: 0.45rem !important;
+    padding: 0.55rem 0.7rem !important;
+    margin-bottom: 0.5rem !important;
+    gap: 0.5rem !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, rgba(15, 23, 42, 0.85), rgba(30, 41, 59, 0.55)) !important;
+    border: 1px solid rgba(56, 189, 248, 0.22) !important;
   }
 
   .room-modal-tabs {
-    margin-bottom: 0.45rem !important;
+    margin-bottom: 0.5rem !important;
+    border-radius: 11px !important;
   }
 
   .room-form {
-    gap: 0.5rem !important;
+    gap: 0.55rem !important;
   }
 
   .password-protect-card,
   .autodelete-box {
-    padding: 0.45rem 0.6rem !important;
+    padding: 0.5rem 0.65rem !important;
+    border-radius: 12px !important;
+    background: rgba(15, 23, 42, 0.6) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .room-modal-card .modal-footer {
+    display: flex !important;
+    align-items: center !important;
+    gap: 0.55rem !important;
+    margin-top: 0.65rem !important;
+    padding-top: 0.55rem !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+
+  .room-modal-card .modal-footer .btn-secondary {
+    flex: 0.8 !important;
+    justify-content: center !important;
+    padding: 0.55rem 0.75rem !important;
+  }
+
+  .room-modal-card .modal-footer .btn-primary {
+    flex: 1.5 !important;
+    justify-content: center !important;
+    padding: 0.55rem 0.85rem !important;
   }
 
   .autodelete-chips {
