@@ -567,20 +567,13 @@ export default function ChatView({
   const [showImageModePicker, setShowImageModePicker] = useState(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const [isStealthTextMode, setIsStealthTextMode] = useState(false);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return window.innerWidth > 768;
-    }
-    return true;
-  });
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isToolsOpen, setIsToolsOpen] = useState(false);
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('intekchat_tools_open');
       if (saved !== null) {
         setIsToolsOpen(saved === 'true');
-      } else {
-        setIsToolsOpen(window.innerWidth > 860);
       }
     }
   }, []);
