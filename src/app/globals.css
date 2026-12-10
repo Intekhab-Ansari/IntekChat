@@ -10960,9 +10960,10 @@ body.keyboard-open .app-credit-footer,
    ========================================================================== */
 @media (max-width: 768px) {
 
-  /* Hide duplicate Tools toggle in ChatView header on mobile (options are in Quick Menu) */
+  /* Keep Tools toggle visible on right corner of mobile chat header */
   .tools-menu-wrap {
-    display: none !important;
+    display: flex !important;
+    align-items: center !important;
   }
 
   /* Compact Quick Menu dropdown so it never covers the whole screen */
@@ -11096,14 +11097,29 @@ body.keyboard-open .app-credit-footer,
    ========================================================================== */
 @media (max-width: 768px) {
 
-  /* Hide redundant mobile identity strip while keeping Room Details toggle visible */
-  .mobile-identity-strip {
+  /* Single-line mobile chat header: Room Details on left corner, Tools on right corner */
+  .mobile-identity-strip,
+  .security-banner,
+  .chat-header .chat-room-badge,
+  .chat-header .chat-peer-status {
     display: none !important;
   }
 
   .chat-header {
-    min-height: 36px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    min-height: 38px !important;
     padding: 0.25rem 0.65rem !important;
+  }
+
+  .chat-header .header-left {
+    flex: 0 0 auto !important;
+  }
+
+  .chat-header .header-right {
+    flex: 0 0 auto !important;
+    margin-left: auto !important;
   }
 
   /* Keep RoomModal compact, clean, and non-duplicated */
