@@ -369,14 +369,16 @@ export default function Navbar({
             <button
               type="button"
               className={`mobile-menu-toggle-btn ${showMobileMenu ? 'active' : ''}`}
-              onClick={() => {
+              onClick={(e) => {
+                e.stopPropagation();
                 sounds.playClick();
-                setShowMobileMenu(!showMobileMenu);
+                setShowMobileMenu((prev) => !prev);
               }}
               title="Toggle Menu & Options"
               aria-label="Toggle Menu"
+              aria-expanded={showMobileMenu}
             >
-              {showMobileMenu ? <X size={20} /> : <MoreVertical size={20} />}
+              {showMobileMenu ? <X size={19} /> : <MoreVertical size={19} />}
             </button>
 
             {/* MOBILE QUICK MENU DROPDOWN (100% Options Parity With Desktop) */}
@@ -385,7 +387,6 @@ export default function Navbar({
                 <div 
                   className="mobile-menu-backdrop" 
                   onClick={() => setShowMobileMenu(false)}
-                  onTouchStart={() => setShowMobileMenu(false)}
                 />
                 <div className="mobile-menu-dropdown animate-fade-in">
                   {/* Dedicated Header with Title & Explicit Close Button */}
